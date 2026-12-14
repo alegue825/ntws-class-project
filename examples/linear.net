@@ -1,0 +1,21 @@
+# 3-router linear network
+router R1
+router R2
+router R3
+
+iface R1 eth0 192.168.1.1/24
+iface R1 eth1 10.0.0.1/30
+
+iface R2 eth0 10.0.0.2/30
+iface R2 eth1 10.0.0.5/30
+
+iface R3 eth0 10.0.0.6/30
+iface R3 eth1 192.168.2.1/24
+
+link R1:eth1 R2:eth0 5
+link R2:eth1 R3:eth0 10
+
+route R1 192.168.2.0/24 10.0.0.2 eth1
+route R2 192.168.1.0/24 10.0.0.1 eth0
+route R2 192.168.2.0/24 10.0.0.6 eth1
+route R3 192.168.1.0/24 10.0.0.5 eth0

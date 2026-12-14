@@ -1,0 +1,17 @@
+Proyecto: ntws (Simulador de Redes IPv4)
+Librerías externas: Ninguna (solo biblioteca estándar de C++17)
+
+Compilador:
+g++ (GCC) 14.2.1 20250405
+
+Shell:
+GNU bash 5.3.0
+zsh 5.9.2 (opcional, para autocompletado en Zsh)
+
+Utilidades usadas por los scripts y pruebas:
+find (GNU findutils) 4.10.0
+diff (GNU diffutils) 3.12
+install (GNU coreutils) 9.4
+
+Sistema operativo y kernel de desarrollo:
+Linux 6.18.57_1 - Void Linux (glibc x86_64)

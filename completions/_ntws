@@ -1,0 +1,326 @@
+#compdef ntws ./build/ntws build/ntws ./run.sh run.sh
+
+# Native Zsh completion for ntws (IPv4 Network Simulator)
+# Enable in current session:
+#   source completions/setup.sh
+
+_ntws_extract_routers() {
+    local net_file="$1"
+    local line kw name _
+    [[ -r "$net_file" ]] || return 0
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        read -r kw name _ <<< "$line"
+        if [[ "$kw" == "router" && -n "$name" ]]; then
+            print -r -- "$name"
+        fi
+    done < "$net_file"
+}
+
+_ntws_extract_ips() {
+    local net_file="$1"
+    local line kw _r _if cidr ip
+    local -aU ips
+    [[ -r "$net_file" ]] || return 0
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        read -r kw _r _if cidr _ <<< "$line"
+        if [[ "$kw" == "iface" && "$cidr" == */* ]]; then
+            ip="${cidr%%/*}"
+            ips+=("$ip")
+        fi
+    done < "$net_file"
+    if (( ${#ips[@]} > 0 )); then
+        print -rl -- "${ips[@]}"
+    fi
+}
+
+_ntws() {
+    local cur="${words[CURRENT]}"
+    local prev=""
+    if (( CURRENT > 2 )); then
+        prev="${words[CURRENT-1]}"
+    fi
+
+    # Handle --flag=value inline syntax
+    case "$cur" in
+        --file=*)
+            compset -P '*='
+            _files -g '*.net'
+            return
+            ;;
+        --ttl=*)
+            compset -P '*='
+            local -a ttl_vals=(
+                '1:1 hop'
+                '4:4 hops'
+                '16:16 hops'
+                '30:30 hops'
+                '64:default (64 hops)'
+            )
+            _describe -t ttl 'initial TTL' ttl_vals
+            return
+            ;;
+        --max-ttl=*)
+            compset -P '*='
+            local -a max_vals=(
+                '4:4 hops'
+                '10:10 hops'
+                '15:15 hops'
+                '30:default (30 hops)'
+                '64:64 hops'
+            )
+            _describe -t max-ttl 'maximum TTL' max_vals
+            return
+            ;;
+        --subnet=*)
+            compset -P '*='
+            _message 'IPv4/prefix (e.g. 192.168.1.42/24)'
+            return
+            ;;
+    esac
+
+    # Values for option flags expecting an argument
+    case "$prev" in
+        -f|--file)
+            _files -g '*.net'
+            return
+            ;;
+        -T|--ttl)
+            local -a ttl_vals=(
+                '1:1 hop'
+                '4:4 hops'
+                '16:16 hops'
+                '30:30 hops'
+                '64:default (64 hops)'
+            )
+            _describe -t ttl 'initial TTL' ttl_vals
+            return
+            ;;
+        -m|--max-ttl)
+            local -a max_vals=(
+                '4:4 hops'
+                '10:10 hops'
+                '15:15 hops'
+                '30:default (30 hops)'
+                '64:64 hops'
+            )
+            _describe -t max-ttl 'maximum TTL' max_vals
+            return
+            ;;
+    esac
+
+    # Inspect previous arguments to determine active action, .net file, and positional slot
+    local action=""
+    local net_file=""
+    local has_file_flag=0
+    local has_ttl_flag=0
+    local has_max_ttl_flag=0
+    local pos_count=0
+    local i=2
+    local w
+
+    while (( i < CURRENT )); do
+        w="${words[i]}"
+        case "$w" in
+            -s|--subnet)
+                action="subnet"
+                ;;
+            --subnet=*)
+                action="subnet"
+                pos_count=$(( pos_count + 1 ))
+                ;;
+            -R|--routes)
+                action="routes"
+                ;;
+            -r|--route)
+                action="route"
+                ;;
+            -p|--ping)
+                action="ping"
+                ;;
+            -t|--trace)
+                action="trace"
+                ;;
+            -f|--file)
+                has_file_flag=1
+                if (( i + 1 < CURRENT )); then
+                    net_file="${words[i+1]}"
+                    i=$(( i + 1 ))
+                fi
+                ;;
+            --file=*)
+                has_file_flag=1
+                net_file="${w#--file=}"
+                ;;
+            -T|--ttl)
+                has_ttl_flag=1
+                if (( i + 1 < CURRENT )); then
+                    i=$(( i + 1 ))
+                fi
+                ;;
+            --ttl=*)
+                has_ttl_flag=1
+                ;;
+            -m|--max-ttl)
+                has_max_ttl_flag=1
+                if (( i + 1 < CURRENT )); then
+                    i=$(( i + 1 ))
+                fi
+                ;;
+            --max-ttl=*)
+                has_max_ttl_flag=1
+                ;;
+            -h|--help|--)
+                ;;
+            -*)
+                ;;
+            *)
+                if [[ "$action" != "subnet" && -z "$net_file" && $has_file_flag -eq 0 && $pos_count -eq 0 ]]; then
+                    net_file="$w"
+                else
+                    pos_count=$(( pos_count + 1 ))
+                fi
+                ;;
+        esac
+        i=$(( i + 1 ))
+    done
+
+    # Complete flags with descriptions when typing '-' or before choosing an action
+    if [[ -z "$action" || "$cur" == -* ]]; then
+        local -a opts=()
+        if [[ -z "$action" ]]; then
+            if (( has_ttl_flag == 1 )); then
+                opts+=(
+                    '-p:Simulate recursive TTL ping'
+                    '--ping:Simulate recursive TTL ping'
+                )
+            elif (( has_max_ttl_flag == 1 )); then
+                opts+=(
+                    '-t:Emulate traceroute (TTL 1..max_ttl)'
+                    '--trace:Emulate traceroute (TTL 1..max_ttl)'
+                )
+            else
+                if (( has_file_flag == 0 )); then
+                    opts+=(
+                        '-s:Calculate CIDR subnet details'
+                        '--subnet:Calculate CIDR subnet details'
+                    )
+                fi
+                opts+=(
+                    '-R:Display routing table of a router'
+                    '--routes:Display routing table of a router'
+                    '-r:Find matching route using LPM'
+                    '--route:Find matching route using LPM'
+                    '-p:Simulate recursive TTL ping'
+                    '--ping:Simulate recursive TTL ping'
+                    '-t:Emulate traceroute (TTL 1..max_ttl)'
+                    '--trace:Emulate traceroute (TTL 1..max_ttl)'
+                )
+            fi
+            if (( has_file_flag == 0 )); then
+                opts+=(
+                    '-f:Specify topology .net file'
+                    '--file:Specify topology .net file'
+                )
+            fi
+            if (( has_ttl_flag == 0 && has_max_ttl_flag == 0 )); then
+                opts+=(
+                    '-T:Initial TTL for --ping (default 64)'
+                    '--ttl:Initial TTL for --ping (default 64)'
+                    '-m:Maximum TTL for --trace (default 30)'
+                    '--max-ttl:Maximum TTL for --trace (default 30)'
+                )
+            fi
+            opts+=(
+                '-h:Show help message'
+                '--help:Show help message'
+            )
+        else
+            if [[ "$action" != "subnet" && $has_file_flag -eq 0 && -z "$net_file" ]]; then
+                opts+=(
+                    '-f:Specify topology .net file'
+                    '--file:Specify topology .net file'
+                )
+            fi
+            if [[ "$action" == "ping" && $has_ttl_flag -eq 0 ]]; then
+                opts+=(
+                    '-T:Initial TTL for --ping (default 64)'
+                    '--ttl:Initial TTL for --ping (default 64)'
+                )
+            fi
+            if [[ "$action" == "trace" && $has_max_ttl_flag -eq 0 ]]; then
+                opts+=(
+                    '-m:Maximum TTL for --trace (default 30)'
+                    '--max-ttl:Maximum TTL for --trace (default 30)'
+                )
+            fi
+            opts+=(
+                '-h:Show help message'
+                '--help:Show help message'
+            )
+        fi
+        _describe -t options 'ntws options' opts
+        return
+    fi
+
+    # Context-aware positional completions
+    if [[ "$action" == "subnet" ]]; then
+        (( pos_count == 0 )) && _message 'IPv4/prefix (e.g. 192.168.1.42/24)'
+        return
+    fi
+
+    if [[ -z "$net_file" ]]; then
+        _files -g '*.net'
+        return
+    fi
+
+    if (( pos_count == 0 )); then
+        local -a routers=(${(f)"$(_ntws_extract_routers "$net_file")"})
+        if (( ${#routers[@]} > 0 )); then
+            _describe -t routers "routers in $net_file" routers
+        else
+            _message 'router name'
+        fi
+        return
+    fi
+
+    if (( pos_count == 1 )) && [[ "$action" != "routes" ]]; then
+        local -a ips=(${(f)"$(_ntws_extract_ips "$net_file")"})
+        if (( ${#ips[@]} > 0 )); then
+            _describe -t ips "interface IPs in $net_file" ips
+        else
+            _message 'destination IPv4 address'
+        fi
+        return
+    fi
+
+    if (( pos_count == 2 )); then
+        if [[ "$action" == "ping" && $has_ttl_flag -eq 0 ]]; then
+            local -a ttl_vals=(
+                '1:1 hop'
+                '4:4 hops'
+                '16:16 hops'
+                '30:30 hops'
+                '64:default (64 hops)'
+                '-T:Specify TTL via flag'
+                '--ttl:Specify TTL via flag'
+            )
+            _describe -t ttl 'TTL or option' ttl_vals
+        elif [[ "$action" == "trace" && $has_max_ttl_flag -eq 0 ]]; then
+            local -a max_vals=(
+                '4:4 hops'
+                '10:10 hops'
+                '15:15 hops'
+                '30:default (30 hops)'
+                '64:64 hops'
+                '-m:Specify max TTL via flag'
+                '--max-ttl:Specify max TTL via flag'
+            )
+            _describe -t max-ttl 'max TTL or option' max_vals
+        fi
+        return
+    fi
+}
+
+_ntws "$@"

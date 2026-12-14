@@ -1,0 +1,13 @@
+Match for 172.16.5.42 on R1:
+  172.16.5.0/24 -> 10.0.0.2 via eth0 (static)
+Match for 172.16.9.1 on R1:
+  172.16.0.0/16 -> 10.0.0.2 via eth0 (static)
+Match for 8.8.8.8 on R1:
+  0.0.0.0/0 -> 10.0.0.2 via eth0 (static)
+PING 172.16.5.42 from R1 (ttl=4):
+TTL exceeded at R1 after 4 hop(s) (time=12ms)
+TRACEROUTE to 172.16.5.42 from R1 (max_ttl=4):
+  1  R2 (10.0.0.2)  3 ms
+  2  R1 (10.0.0.1)  6 ms
+  3  R2 (10.0.0.2)  9 ms
+  4  R1 (10.0.0.1)  12 ms

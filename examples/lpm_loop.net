@@ -1,0 +1,16 @@
+# Overlapping prefixes (LPM) and a routing loop caught by TTL
+router R1
+router R2
+
+iface R1 eth0 10.0.0.1/30
+iface R2 eth0 10.0.0.2/30
+
+link R1:eth0 R2:eth0 3
+
+# Overlapping routes on R1
+route R1 0.0.0.0/0       10.0.0.2 eth0
+route R1 172.16.0.0/16   10.0.0.2 eth0
+route R1 172.16.5.0/24   10.0.0.2 eth0
+
+# Loop back to R1 for 172.16.0.0/16
+route R2 172.16.0.0/16   10.0.0.1 eth0

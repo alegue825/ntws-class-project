@@ -1,0 +1,24 @@
+Input:      192.168.1.42/24
+Network:    192.168.1.0/24
+Mask:       255.255.255.0
+Broadcast:  192.168.1.255
+Host Range: 192.168.1.1 - 192.168.1.254
+Usable:     254
+Class:      C
+Multicast:  false
+Input:      224.0.0.1/28
+Network:    224.0.0.0/28
+Mask:       255.255.255.240
+Broadcast:  224.0.0.15
+Host Range: 224.0.0.1 - 224.0.0.14
+Usable:     14
+Class:      D
+Multicast:  true
+Input:      8.8.8.8/32
+Network:    8.8.8.8/32
+Mask:       255.255.255.255
+Broadcast:  8.8.8.8
+Host Range: 8.8.8.8 - 8.8.8.8
+Usable:     1
+Class:      A
+Multicast:  false

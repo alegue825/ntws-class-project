@@ -1,0 +1,7 @@
+# Build outputs
+build/
+
+# NeoVim / editor swap & backup files
+*.swp
+*.swo
+*~
